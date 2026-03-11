@@ -1,0 +1,81 @@
+@startuml
+
+package "User Aggregate" {
+
+class User <<AggregateRoot>>{
+- id: UserId
+- firstName: String
+- lastName: String
+- document: Document
+}
+
+class Document <<ValueObject>>{
+- type: DocumentType
+- value: String
+}
+
+}
+
+package "Config Aggregate"{
+
+class Config <<AggregateRoot>>{
+- id: ConfigId
+- ownerId: UserId
+- isPublished: bool
+- restrictions: List<Restriction>
++ restriction(restrictionId: RestrictionId): Restriction?
++ restrictions(): List<Restriction>
++ restrictionsFor(appId: AppId): List<Restriction>
++ isAppRestricted(appId: AppId): bool
++ addTimeLapseRestriction(appId: AppId, start: LocalDateTime, duration: Duration)
++ addTimeRangeRestriction(appId: AppId, start: LocalDateTime, end: LocalDateTime)
++ deleteRestriction(restrictionId: RestrictionId)
+}
+
+abstract class Restriction{
+- id: RestrictionId
+- appId: AppId
++ isActive(): bool
+}
+
+class TimeRangeRestriction{
+- timeRange: TimeRange
+}
+
+class TimeRange <<ValueObject>>{
+- start: LocalDateTime
+- end: LocalDateTime
+}
+
+class TimeLapseRestriction{
+- start: LocalDateTime
+- totalExpectedTime: Duration
+}
+
+}
+
+package "App Aggregate" {
+class App <<AggregateRoot>>{
+- id: AppId
+- name: String
+- imageUrl: String
+}
+}
+
+
+enum DocumentType{
+DNI
+CUIL
+}
+
+User *-- Document
+Document --> DocumentType
+
+
+User <-- Config: ownerId
+Config *-- Restriction
+Restriction --> App: appId
+Restriction <|-- TimeRangeRestriction
+Restriction <|-- TimeLapseRestriction
+TimeRangeRestriction --> TimeRange
+@enduml
